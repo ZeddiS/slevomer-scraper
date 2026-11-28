@@ -26,9 +26,12 @@ from .api import SlevomerApi
 SEARCH = "https://search.openfoodfacts.org/search"
 UA = "SlevomerScraper/0.2 (+https://slevy.zeddis.xyz)"
 FIELDS = ("code,product_name,product_name_cs,generic_name_cs,brands,quantity,product_quantity,product_quantity_unit,"
-          "categories_tags,image_front_url,nutriscore_grade,nova_group,allergens_tags,labels_tags,"
-          "ingredients_text_cs,ingredients_text,nutriments,countries_tags")
-COUNTRY = 'countries_tags:"en:czech-republic"'
+          "categories,image_front_url,nutriscore_grade,nova_group,allergens,labels,"
+          "ingredients_text_cs,ingredients_text,nutriments,countries")
+COUNTRY = 'countries:"en:czech-republic"'
+# Vyhledávací index pole přejmenoval (2026-11: countries_tags → countries …); server a produktové API
+# pracují dál s *_tags, proto se výsledky vracejí ve starém tvaru.
+RENAMED = {"categories": "categories_tags", "allergens": "allergens_tags", "labels": "labels_tags", "countries": "countries_tags"}
 PAGE = 100
 BATCH = 250
 PAUSE = 1.0   # slušnost vůči OFF
@@ -40,7 +43,12 @@ def search(q: str, page: int, page_size: int = PAGE, fields: str = FIELDS) -> di
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=60) as resp:
-                return json.loads(resp.read())
+                res = json.loads(resp.read())
+            for hit in res.get("hits") or []:
+                for new, old in RENAMED.items():
+                    if new in hit and old not in hit:
+                        hit[old] = hit.pop(new)
+            return res
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
             print(f"  OFF chyba ({e}), zkouším znovu…", flush=True)
             time.sleep(5 * (attempt + 1))
