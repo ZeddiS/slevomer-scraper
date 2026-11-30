@@ -1,0 +1,58 @@
+# Fotky produktů → jednotný vzhled (rozhodnutí 2026-11-29): WebP 600×600 s bílým pozadím na serveru Slevoměru.
+# AI (BiRefNet přes onnxruntime) vyřízne produkt z pozadí; fotky zblízka a studiové fotky se jen vycentrují.
+# Každou hodinu 16 souběžných běhů (veřejné repo = minuty zdarma); server rozdává práci a hlídá, ať se nic nedělá dvakrát.
+name: Fotky produktů
+
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+    inputs:
+      shards:
+        description: "Souběžných běhů (1–16)"
+        default: "16"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images
+  cancel-in-progress: false
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - name: Je tenhle běh potřeba?
+        id: gate
+        run: |
+          N="${{ github.event.inputs.shards || '16' }}"
+          if [ "${{ matrix.shard }}" -lt "$N" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ai.txt
+      - name: Model (cache)
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.slevomer-models
+          key: seg-birefnet-lite-v1
+      - name: Závislosti
+        if: steps.gate.outputs.run == 'true'
+        run: pip install -r requirements-ai.txt
+      - name: Fotky
+        if: steps.gate.outputs.run == 'true'
+        env:
+          SLV_API_BASE: ${{ secrets.SLV_API_BASE }}
+          SLV_INGEST_SECRET: ${{ secrets.SLV_INGEST_SECRET }}
+        run: python -m slevomer_scraper.images --shard ${{ matrix.shard }} --shards ${{ github.event.inputs.shards || '16' }} --minutes 45

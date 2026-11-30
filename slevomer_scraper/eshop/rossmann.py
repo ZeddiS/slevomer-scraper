@@ -4,7 +4,8 @@
 - Mapa webu `sitemap-products_0_CZ_cs-CZ.xml` obsahuje ~17 000 produktů.
 - Stránka produktu má v HTML EAN, cenu, přeškrtnutou původní cenu a běžnou cenu za jednotku.
 
-Čteme jen fakta (EAN, název, značka, množství, ceny). Obrázky a popisy NEpřebíráme.
+Čteme fakta (EAN, název, značka, množství, ceny) a od 2026-11-29 i adresu fotky produktu (og:image):
+uživatel rozhodl převzít katalog i s fotkami a vědomě přijal riziko (vypínač v adminu). Popisy nepřebíráme.
 Tempo: 1 stránka za ~1,2 s, max. několik tisíc denně → celý katalog zhruba jednou za týden.
 """
 from __future__ import annotations
@@ -89,6 +90,10 @@ def parse_product(url: str, page: str) -> dict | None:
     m = re.search(r"Běžná cena:\s*([^<]{3,40})", page)
     if m:
         unit_text = _text(m.group(1))
+    image = None
+    m = re.search(r'<meta property="og:image" content="(https://binbox\.rossmann\.cz/[^"]+)"', page)
+    if m:
+        image = html.unescape(m.group(1))
     crumbs = re.findall(r'"@type":\s*"ListItem",\s*"position":\s*\d+,\s*"name":\s*"([^"]+)"', page)
     category = crumbs[-2] if len(crumbs) >= 2 else None
     return {
@@ -105,6 +110,7 @@ def parse_product(url: str, page: str) -> dict | None:
         "category": category_slug(" ".join(crumbs[1:])) or ("drogerie" if crumbs else None),
         "category_name": html.unescape(category) if category else None,
         "available": "Do košíku" in block,
+        "image_url": image,
     }
 
 

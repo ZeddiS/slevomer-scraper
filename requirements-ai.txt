@@ -1,0 +1,7 @@
+# Úprava fotek (AI odstranění pozadí) a druhá čtečka cen (OCR) — ověřeno 2026-11-29.
+# Bez PyTorch: modely běží přes onnxruntime na CPU (GitHub Actions zdarma).
+pillow==12.2.0
+numpy==2.5.5
+onnxruntime==1.32.0
+rapidocr==3.10.0
+opencv-python-headless==5.1.0.95

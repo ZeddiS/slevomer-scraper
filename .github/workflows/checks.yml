@@ -1,0 +1,39 @@
+# Druhá čtečka cen (rozhodnutí 2026-11-29, zdarma bez API klíčů): karta každé akce z PDF se přečte OCR
+# z obrázku stránky letáku a porovná s tím, co přečetlo PDF. Výsledek: ověřeno / „zkontroluj v letáku“ / ke kontrole.
+# Každou hodinu (nové letáky přicházejí v 00:00 a 12:00), 4 souběžné běhy.
+name: Ověření cen
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ai.txt
+      - name: Závislosti
+        run: pip install -r requirements-ai.txt
+      - name: OCR karet z letáků
+        env:
+          SLV_API_BASE: ${{ secrets.SLV_API_BASE }}
+          SLV_INGEST_SECRET: ${{ secrets.SLV_INGEST_SECRET }}
+        run: python -m slevomer_scraper.checks --shard ${{ matrix.shard }} --shards 4 --minutes 45
