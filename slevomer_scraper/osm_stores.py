@@ -53,6 +53,9 @@ KEEP_TAGS = {
     "addr:street", "addr:place", "addr:housenumber", "addr:conscriptionnumber", "addr:streetnumber",
     "addr:city", "addr:postcode", "phone", "contact:phone", "website", "contact:website",
     "email", "contact:email", "wheelchair", "contact:facebook", "contact:instagram",
+    # 2026-11-30: fotka budovy (Wikimedia Commons) a údaje pro detail prodejny
+    "wikimedia_commons", "image", "atm", "parking", "payment:cards", "payment:debit_cards", "payment:contactless",
+    "organic", "level", "drive_through",
 }
 BATCH = 1500
 

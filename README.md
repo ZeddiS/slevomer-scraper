@@ -11,6 +11,9 @@ adresa API a sdílený klíč jsou jen v GitHub Secrets (`SLV_API_BASE`, `SLV_IN
 | `leaflets.yml` | 00:00 a 12:00 Praha | letáky Lidl, Kaufland, Penny, Billa, Albert, Tesco, Teta: stránky (WebP), akce ze strukturovaných dat nebo z PDF, pak zpracování na serveru (párování, historie cen, falešné slevy) |
 | `notify.yml` | každou hodinu | upozornění a push (sledované produkty, letáky, končící slevy, týdenní souhrn, naplánované hromadné zprávy) |
 | `eshop.yml` | denně 02:11 UTC | ceny z e-shopu Rossmann (jen fakta: EAN, ceny; ~3 000 stránek pomalu po jedné), nespárované EAN dohledá v Open Food Facts |
+| `images.yml` | každou hodinu (:37) | fotky produktů: AI výřez (BiRefNet) nebo bílý čtverec, WebP 600 + náhled, 16 souběžných běhů |
+| `checks.yml` | každou hodinu (:17) | druhá čtečka cen: OCR karty akce z letáku (RapidOCR), oprava prohozených cen, duplicity |
+| `recipes.yml` | úterý 01:23 UTC | recepty z Kuchyně Lidl — jen název, suroviny a odkaz (postup ani fotky ne), párování s akcemi dělá server |
 
 Ručně: `pip install -r requirements.txt`, `python -m slevomer_scraper.leaflets --chains lidl --max-pages 3`, `python -m slevomer_scraper.osm_stores --save cz.json` (jen stáhnout),
 `python -m slevomer_scraper.osm_stores --file cz.json` (nahrát), `python -m slevomer_scraper.off_products --limit 300`.

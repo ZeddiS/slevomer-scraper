@@ -1,0 +1,32 @@
+# Recepty z akcí týdne: jen název, suroviny a odkaz na původní web (docs/DATA_SOURCES.md).
+# Jednou týdně (úterý v noci, před novými letáky), pomalu: 1 stránka za 1,5 s, max. 600 receptů.
+# Spárování s akcemi dělá server sám (cron/tick), tady se jen přebírá seznam receptů.
+name: Recepty
+
+on:
+  schedule:
+    - cron: "23 1 * * 2"   # úterý 01:23 UTC
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Kolik receptů (test: 20)"
+        default: "600"
+
+concurrency:
+  group: recipes
+  cancel-in-progress: false
+
+jobs:
+  recipes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Recepty
+        env:
+          SLV_API_BASE: ${{ secrets.SLV_API_BASE }}
+          SLV_INGEST_SECRET: ${{ secrets.SLV_INGEST_SECRET }}
+        run: python -m slevomer_scraper.recipes --limit "${{ github.event.inputs.limit || '600' }}" --minutes 45
