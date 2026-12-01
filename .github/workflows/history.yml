@@ -1,0 +1,48 @@
+# Historie cen (část 3, 2026-11-30): průměrné ceny ČSÚ (měsíčně, otevřená data), ceny z Open Prices
+# (ODbL, jen stahujeme) a archivní ceny ze snímků stránek produktů lidl.cz v archive.org.
+# Denně v noci. Archiv se stahuje pomalu (1 snímek za ~1,5 s) a po kouscích — další běh naváže.
+name: Historie cen
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # denně 03:17 UTC
+  workflow_dispatch:
+    inputs:
+      archive_limit:
+        description: "Kolik archivních snímků (test: 20, 0 = přeskočit)"
+        default: "2500"
+
+concurrency:
+  group: history
+  cancel-in-progress: false
+
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PYTHONUNBUFFERED: "1"
+      SLV_API_BASE: ${{ secrets.SLV_API_BASE }}
+      SLV_INGEST_SECRET: ${{ secrets.SLV_INGEST_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Průměrné ceny ČSÚ
+        continue-on-error: true
+        run: python -m slevomer_scraper.csu
+      - name: Open Prices
+        continue-on-error: true
+        run: python -m slevomer_scraper.open_prices
+      - name: Archivní ceny (archive.org)
+        if: ${{ (github.event.inputs.archive_limit || '2500') != '0' }}
+        continue-on-error: true
+        run: python -m slevomer_scraper.archive_prices --limit "${{ github.event.inputs.archive_limit || '2500' }}" --minutes 60
+      - name: Zpracování na serveru (přiřazení k ČSÚ, měřidlo)
+        run: |
+          python - <<'EOF'
+          from slevomer_scraper.api import SlevomerApi
+          for r in SlevomerApi().tick_until_done(max_rounds=30):
+              print(r.get("tasks"))
+          EOF
